@@ -165,8 +165,12 @@ void test_quantiser_respects_limits() {
     ExposureSetting s = quantise(40.0, m, lim);  // absurdly bright request
     TEST_ASSERT_EQUAL_UINT32(1000, s.lines);
     TEST_ASSERT_FLOAT_WITHIN(1e-9, 8.0, s.gain);
-    lim.interval_us = 1e6;
-    lim.capture_us = 990e3;  // only 10 ms left in the interval
+    // a capture slower than the interval must not cut the exposure below one frame period (seen on the board:
+    // 2.8 s capture at a 2 s interval collapsed the exposure to 1 line)
+    lim.interval_us = 2e6;
+    lim.capture_us = 2.8e6;
+    TEST_ASSERT_EQUAL_UINT32(1000, maxLines(m, lim));
+    lim.max_exposure_us = 10000;  // the "max exposure" setting still limits: 10 ms = 333 lines
     TEST_ASSERT_EQUAL_UINT32(333, maxLines(m, lim));
 }
 

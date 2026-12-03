@@ -5,9 +5,10 @@
 namespace tl {
 
 static const PresetInfo PRESETS[PRESET_COUNT] = {
-    {"standard", 800, 600, 2, 10, 60000 + 20000},
-    {"high", 1600, 1200, 4, 12, 220000 + 20000},
-    {"full", 2048, 1536, 4, 12, 380000 + 25000},
+    // photo + preview: measured indoors on the board 2026-12-03 (28, 92, 150 KB), times 1.5 for busier scenes
+    {"standard", 800, 600, 2, 10, 42000},
+    {"high", 1600, 1200, 4, 12, 140000},
+    {"full", 2048, 1536, 4, 12, 225000},
 };
 
 const PresetInfo& presetInfo(Preset p) { return PRESETS[(int)p]; }

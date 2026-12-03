@@ -1,4 +1,4 @@
-// Quality presets (SPEC §4.2): photo size, preview scale, JPEG quality, nominal bytes per frame.
+// Quality presets (SPEC §4.2): photo size, preview scale, JPEG quality, bytes per frame before a session has measured its own.
 #pragma once
 #include <stdint.h>
 
@@ -11,7 +11,7 @@ struct PresetInfo {
     uint16_t width, height;
     uint8_t preview_div;        // JPEG decoder scale: 2 or 4
     uint8_t jpeg_quality;       // sensor JPEG quality (lower = better)
-    uint32_t nominal_bytes;     // photo + preview, first estimate until measured (B2)
+    uint32_t nominal_bytes;     // photo + preview, from the board measurements (B2)
 };
 
 const PresetInfo& presetInfo(Preset p);

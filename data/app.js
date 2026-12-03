@@ -151,7 +151,7 @@ TL.app = (function () {
     ['Europe/Paris (summer)', 120], ['America/New_York (winter)', -300], ['America/New_York (summer)', -240],
     ['America/Los_Angeles (winter)', -480], ['America/Los_Angeles (summer)', -420]
   ];
-  var NOMINAL = { standard: 80000, high: 240000, full: 405000 };
+  var NOMINAL = { standard: 42000, high: 140000, full: 225000 };  // same as lib/core/presets.cpp
 
   function presetValue() { return document.querySelector('input[name=preset]:checked').value; }
 

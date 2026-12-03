@@ -18,7 +18,8 @@ void camOrientation(bool rotate180, bool mirror);
 camera_fb_t* camGrabFresh(int discard);
 
 void camAuto(bool on);             // sensor auto exposure, gain and white balance
-void camLockWhiteBalance();        // white balance frozen at its current gains
+void camLockWhiteBalance();        // white balance frozen at its current gains (remembered)
+void camReapplyWhiteBalance();     // the remembered gains again, e.g. after a camera re-init
 bool camReadExposure(tl::ExposureSetting* out, const tl::SensorModel& m);  // current registers
 void camApplyExposure(const tl::ExposureSetting& s);                     // manual registers
 

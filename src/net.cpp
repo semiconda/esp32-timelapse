@@ -61,7 +61,15 @@ void netRestart() {
     netBegin();
 }
 
+static volatile uint32_t g_restart_at = 0;  // millis() at which netLoop() restarts Wi-Fi, 0 = none
+
+void netRestartLater(uint32_t ms) { g_restart_at = millis() + ms; }
+
 void netLoop() {
+    if (g_restart_at && (int32_t)(millis() - g_restart_at) >= 0) {
+        g_restart_at = 0;
+        netRestart();
+    }
     if (g_settings.wifi_mode == "ap" || g_settings.ssid.isEmpty()) return;
     uint32_t now = millis();
     if (WiFi.status() == WL_CONNECTED) {
@@ -80,8 +88,11 @@ void netLoop() {
         g_sta_lost_ms = now;
     }
     if (g_settings.wifi_mode == "sta_ap" && !g_ap_on && now - g_sta_lost_ms > g_settings.fallback_s * 1000) startAp();
+    // keep retrying the station in the background, but not while a phone uses the AP: the station's
+    // channel scan moves the AP and drops the phone
     static uint32_t last_retry = 0;
-    if (now - last_retry > 15000) {  // keep retrying the station in the background
+    if (g_ap_on && WiFi.softAPgetStationNum() > 0) return;
+    if (now - last_retry > 15000) {
         last_retry = now;
         WiFi.begin(g_settings.ssid.c_str(), g_settings.password.c_str());
     }

@@ -172,8 +172,9 @@ static void setupSessionCamera(const Session& s) {
     camAuto(true);
     for (int i = 0; i < 15; i++) {  // let the sensor's auto exposure settle on the scene (about 2 s)
         camera_fb_t* fb = esp_camera_fb_get();
-        if (fb) esp_camera_fb_return(fb);
         esp_task_wdt_reset();
+        if (!fb) break;  // a dead camera shows up as an error at the first frame
+        esp_camera_fb_return(fb);
     }
     g_model = camSensorModel();
     camReadExposure(&g_exp, g_model);
@@ -225,7 +226,7 @@ static void frameError(uint32_t k, const char* what) {
         camOrientation(g_s.cfg.rotate180, g_s.cfg.mirror);
         camSetPreset(g_s.preset);
         camAuto(false);
-        if (g_s.cfg.lock) camLockWhiteBalance();
+        if (g_s.cfg.lock) camReapplyWhiteBalance();  // the session's gains, not a fresh lock on a reset sensor
         camApplyExposure(g_exp);
     }
 }
@@ -263,7 +264,8 @@ static void takeFrame(uint32_t k) {
 #endif
     camera_fb_t* fb = camGrabFresh(DISCARD_FRAMES);
     if (!fb) return frameError(k, "camera");
-    int64_t ts = esp_timer_get_time();  // end of the frame's readout, on the schedule's clock
+    // start of the kept frame's readout, stamped by the driver on the schedule's clock (esp_timer)
+    int64_t ts = (int64_t)fb->timestamp.tv_sec * 1000000 + fb->timestamp.tv_usec;
     uint32_t n = g_s.frames + 1;
     char full[48], prev[48];
     tl::framePath(full, sizeof full, g_s.id, "full", n);
@@ -279,6 +281,7 @@ static void takeFrame(uint32_t k) {
     free(pv);
     if (!ok || !pv_ok) {
         storeFs().remove(full);
+        storeRefreshFree();
         // a failed write with little space left means the storage is full: handled at the next slot
         if (tl::framesLeft(storeFree(), storeTotal(), need) < 1) {
             Lock l;
@@ -326,6 +329,7 @@ static void takeFrame(uint32_t k) {
         g_s.avg.add(r.bytes);
     }
     saveSession();
+    storeRefreshFree();  // slow, so after the photo rather than before the next one
     Serial.printf("[capture] %s frame %lu (slot %lu), %u KB, %lu ms, mean Y %.0f\n", g_s.id, (unsigned long)n,
                   (unsigned long)k, (unsigned)(r.bytes / 1024), (unsigned long)r.capture_ms, st.mean_y);
 }
@@ -381,7 +385,14 @@ static void liveStep(bool focus) {
             camAuto(true);
             for (int i = 0; i < 10; i++) {  // settle, then freeze exposure and gain for the focus run
                 camera_fb_t* fb = esp_camera_fb_get();
-                if (fb) esp_camera_fb_return(fb);
+                esp_task_wdt_reset();
+                if (!fb) {  // camera dead: re-initialise rather than wait up to 8 s per try
+                    g_errors++;
+                    camReinit();
+                    g_mode = CamMode::None;
+                    return;
+                }
+                esp_camera_fb_return(fb);
             }
             tl::SensorModel m = camSensorModel();
             tl::ExposureSetting e;
@@ -497,7 +508,7 @@ void captureBegin() {
     g_mx = xSemaphoreCreateMutex();
     closeSessionsLeftOpen();
     // the capture task outranks the web server (async_tcp runs at priority 3)
-    xTaskCreatePinnedToCore(captureTask, "capture", 8192, nullptr, 5, nullptr, 1);
+    xTaskCreatePinnedToCore(captureTask, "capture", 16384, nullptr, 5, nullptr, 1);  // JPEG codecs need stack
 }
 
 // ---- web-facing functions ----
@@ -660,6 +671,7 @@ int sessionDelete(const char* id, JsonDocument& out) {
         if (g_s.active && strcmp(id, g_s.id) == 0) return errorDoc(out, "the running session cannot be deleted"), 409;
     }
     if (!storeRemoveTree(sessionDir(id).c_str())) return errorDoc(out, "no such session"), 404;
+    storeRefreshFree();
     out["ok"] = true;
     Serial.printf("[capture] session %s deleted\n", id);
     return 200;

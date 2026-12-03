@@ -8,7 +8,8 @@ bool storeBegin();            // mounts LittleFS (formats it if it cannot be mou
 fs::FS& storeFs();
 const char* storeBackend();   // "flash"
 uint64_t storeTotal();
-uint64_t storeFree();
+uint64_t storeFree();          // cached: refreshed by storeRefreshFree() after writes and deletions
+void storeRefreshFree();       // slow (walks the file system): call outside time-critical code
 bool storeMkdirs(const char* path);  // creates each missing level
 bool storeWrite(const char* path, const uint8_t* data, size_t len);  // false on a short write (file removed)
 bool storeAppend(const char* path, const char* text);

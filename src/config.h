@@ -23,4 +23,9 @@
 #define CAM_PIN_HREF 7
 #define CAM_PIN_PCLK 13
 
+// Base orientation of this board's OV3660: its raw image is mirrored left to right (checked on the board with
+// printed text, as in the vendor's sample). The rotate/mirror settings apply on top of this.
+#define CAM_BASE_VFLIP 0
+#define CAM_BASE_HMIRROR 1
+
 #define WATCHDOG_TIMEOUT_S 30

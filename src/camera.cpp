@@ -94,8 +94,8 @@ void camOrientation(bool rotate180, bool mirror) {
     sensor_t* s = sensor();
     if (!s) return;
     // rotation by 180° = vertical flip + horizontal mirror; "mirror" toggles the horizontal one
-    s->set_vflip(s, rotate180 ? 1 : 0);
-    s->set_hmirror(s, (rotate180 != mirror) ? 1 : 0);
+    s->set_vflip(s, CAM_BASE_VFLIP ^ (rotate180 ? 1 : 0));
+    s->set_hmirror(s, CAM_BASE_HMIRROR ^ (rotate180 ? 1 : 0) ^ (mirror ? 1 : 0));
 }
 
 camera_fb_t* camGrabFresh(int discard) {
@@ -116,9 +116,26 @@ void camAuto(bool on) {
     s->set_awb_gain(s, 1);
 }
 
+// White balance lock through the manual-gain path (0x3406[0] with the R, G, B gains in 0x3400-0x3405), as the
+// OV5640-family drivers do; set_whitebal(0) would switch the ISP's AWB block off instead (0x5001[0]).
+static const int REG_AWB_GAIN = 0x3400, REG_AWB_MANUAL = 0x3406;
+static uint16_t g_wb[3];
+static bool g_wb_valid = false;
+
 void camLockWhiteBalance() {
     sensor_t* s = sensor();
-    if (s) s->set_whitebal(s, 0);  // keeps the gains reached by the automatic white balance
+    if (!s) return;
+    for (int i = 0; i < 3; i++) g_wb[i] = s->get_reg(s, REG_AWB_GAIN + 2 * i, 0xFFFF) & 0x0FFF;
+    g_wb_valid = true;
+    camReapplyWhiteBalance();
+    Serial.printf("[cam] white balance locked: R %u G %u B %u\n", g_wb[0], g_wb[1], g_wb[2]);
+}
+
+void camReapplyWhiteBalance() {
+    sensor_t* s = sensor();
+    if (!s || !g_wb_valid) return;
+    for (int i = 0; i < 3; i++) s->set_reg(s, REG_AWB_GAIN + 2 * i, 0xFFFF, g_wb[i]);
+    s->set_reg(s, REG_AWB_MANUAL, 0x01, 1);
 }
 
 static int reg(int r) { return sensor()->get_reg(sensor(), r, 0xFF); }
@@ -151,7 +168,10 @@ tl::SensorModel camSensorModel() {
     tl::SensorModel m;
     if (!sensor()) return m;
     uint32_t vts = (reg(REG_VTS_H) << 8) | reg(REG_VTS_L);
-    // frame period: shortest gap between frame timestamps over a few grabs
+    uint32_t vts2 = (reg(REG_VTS_H) << 8) | reg(REG_VTS_L);
+    bool vts_ok = vts == vts2 && vts > 16 && vts < 0x2000;  // two equal reads: no SCCB error
+    // frame period: shortest gap between frame-start stamps over a few grabs. With one frame buffer a frame is
+    // queued at the next VSYNC and the buffer restarts only at the VSYNC after that, so the gap is 2 periods.
     int64_t best = 0, prev = 0;
     for (int i = 0; i < 5; i++) {
         camera_fb_t* fb = esp_camera_fb_get();
@@ -161,12 +181,12 @@ tl::SensorModel camSensorModel() {
         if (prev && t > prev && (best == 0 || t - prev < best)) best = t - prev;
         prev = t;
     }
-    if (vts > 16 && best > 0) {
-        m.line_us = (double)best / vts;
+    if (vts_ok) {
         m.max_lines = vts - 4;
+        m.line_us = best > 0 ? (double)best / (2.0 * vts) : 33333.0 / vts;  // else assume 30 fps
     }
-    Serial.printf("[cam] VTS %lu lines, frame period %lld us, line %.2f us\n", (unsigned long)vts, (long long)best,
-                  m.line_us);
+    Serial.printf("[cam] VTS %lu lines%s, frame period %lld us, line %.2f us\n", (unsigned long)vts,
+                  vts_ok ? "" : " (unreadable)", (long long)(best / 2), m.line_us);
     return m;
 }
 
@@ -203,6 +223,7 @@ static bool previewWriter(void* arg, uint16_t x, uint16_t y, uint16_t w, uint16_
         }
         return true;
     }
+    if (!c->bgr) return false;  // the start call's result is ignored by the decoder: allocation may have failed
     for (int j = 0; j < h; j++) {
         int yy = y + j;
         for (int i = 0; i < w; i++, data += 3) {
@@ -231,6 +252,14 @@ bool camPreviewAndMeter(const uint8_t* jpg, size_t len, int div, int quality, ui
         stats->mean_linear = c.meter.meanLinear();
         stats->clipped_pct = c.meter.clippedPct();
         ok = fmt2jpg(c.bgr, (size_t)c.w * c.h * 3, c.w, c.h, PIXFORMAT_RGB888, quality, out, out_len);
+        // the library's fixed 128 KB output buffer truncates silently: require a complete JPEG
+        if (ok && (*out_len >= 128 * 1024 || *out_len < 4 || (*out)[*out_len - 2] != 0xFF ||
+                   (*out)[*out_len - 1] != 0xD9)) {
+            free(*out);
+            *out = nullptr;
+            *out_len = 0;
+            ok = false;
+        }
     }
     free(c.bgr);
     return ok;
@@ -250,6 +279,7 @@ static bool cropWriter(void* arg, uint16_t x, uint16_t y, uint16_t w, uint16_t h
         }
         return true;
     }
+    if (!c->crop) return false;
     // skip blocks outside the crop quickly
     if (x + w <= c->cx0 || x >= c->cx0 + c->cs || y + h <= c->cy0 || y >= c->cy0 + c->cs) return true;
     for (int j = 0; j < h; j++) {

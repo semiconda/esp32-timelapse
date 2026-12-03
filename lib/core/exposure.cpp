@@ -47,7 +47,11 @@ double evOf(double exposure_us, double gain) { return log2(exposure_us * gain); 
 
 uint32_t maxLines(const SensorModel& m, const ExposureLimits& lim) {
     double longest = lim.max_exposure_us;
+    // v1 never exposes longer than one frame period, which is already part of the measured capture time:
+    // the interval may limit the exposure, but never below one frame period (late slots are the scheduler's job)
     double fit = lim.interval_us - lim.capture_us;
+    double frame_us = (double)m.max_lines * m.line_us;
+    if (fit < frame_us) fit = frame_us;
     if (fit < longest) longest = fit;
     double lines = floor(longest / m.line_us);
     if (lines > m.max_lines) lines = m.max_lines;

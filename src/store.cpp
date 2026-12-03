@@ -7,6 +7,7 @@ bool storeBegin() {
         Serial.println("[store] LittleFS mount failed");
         return false;
     }
+    storeRefreshFree();
     Serial.printf("[store] LittleFS %.2f MB, %.2f MB free\n", storeTotal() / 1048576.0, storeFree() / 1048576.0);
     return true;
 }
@@ -15,9 +16,31 @@ fs::FS& storeFs() { return LittleFS; }
 
 const char* storeBackend() { return "flash"; }
 
-uint64_t storeTotal() { return LittleFS.totalBytes(); }
+static uint64_t g_total = 0;
+static volatile uint64_t g_free = 0;
+static portMUX_TYPE g_free_mux = portMUX_INITIALIZER_UNLOCKED;
 
-uint64_t storeFree() { return LittleFS.totalBytes() - LittleFS.usedBytes(); }
+uint64_t storeTotal() {
+    if (!g_total) g_total = LittleFS.totalBytes();
+    return g_total;
+}
+
+// LittleFS finds its used space by walking the whole file system, which gets slower as photos accumulate
+// (seen on the board: up to a second before each photo). So the free space is cached and refreshed after
+// each photo and each deletion, outside the time-critical part.
+void storeRefreshFree() {
+    uint64_t f = LittleFS.totalBytes() - LittleFS.usedBytes();
+    portENTER_CRITICAL(&g_free_mux);
+    g_free = f;
+    portEXIT_CRITICAL(&g_free_mux);
+}
+
+uint64_t storeFree() {
+    portENTER_CRITICAL(&g_free_mux);
+    uint64_t f = g_free;
+    portEXIT_CRITICAL(&g_free_mux);
+    return f;
+}
 
 bool storeMkdirs(const char* path) {
     String p(path), part;

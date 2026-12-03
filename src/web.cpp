@@ -35,9 +35,7 @@ static String param(AsyncWebServerRequest* r, const char* name) {
     return r->hasParam(name) ? r->getParam(name)->value() : String("");
 }
 
-static void onStatus(AsyncWebServerRequest* r) {
-    JsonDocument doc;
-    JsonObject s = doc.to<JsonObject>();
+void webStatusJson(JsonObject s) {
     s["name"] = PROJECT_NAME;
     s["fw"] = FW_VERSION;
     s["uptime_s"] = (uint32_t)(esp_timer_get_time() / 1000000);
@@ -57,6 +55,11 @@ static void onStatus(AsyncWebServerRequest* r) {
     st["free"] = storeFree();
     st["reserve"] = tl::reserveBytes(storeTotal());
     captureStatus(s);
+}
+
+static void onStatus(AsyncWebServerRequest* r) {
+    JsonDocument doc;
+    webStatusJson(doc.to<JsonObject>());
     sendJson(r, 200, doc);
 }
 
@@ -66,27 +69,27 @@ static void onGetSettings(AsyncWebServerRequest* r) {
     sendJson(r, 200, doc);
 }
 
-static void onPostSettings(AsyncWebServerRequest* r, JsonVariant& json) {
+int webApplySettings(JsonObjectConst in, JsonDocument& out) {
     Settings s = g_settings;
     String err;
-    if (!settingsFromJson(json.as<JsonObjectConst>(), s, err)) return sendError(r, 400, err.c_str());
+    if (!settingsFromJson(in, s, err)) {
+        out.clear();
+        out["error"] = err;
+        return 400;
+    }
     bool wifi_changed = s.wifi_mode != g_settings.wifi_mode || s.ssid != g_settings.ssid ||
                         s.password != g_settings.password || s.ap_password != g_settings.ap_password;
     g_settings = s;
     settingsSave();
-    onGetSettings(r);
-    if (wifi_changed) {
-        // apply after the response has left
-        static esp_timer_handle_t t = nullptr;
-        if (!t) {
-            esp_timer_create_args_t a = {};
-            a.callback = [](void*) { netRestart(); };
-            a.name = "netRestart";
-            esp_timer_create(&a, &t);
-        }
-        esp_timer_stop(t);
-        esp_timer_start_once(t, 1500000);
-    }
+    settingsToJson(g_settings, out.to<JsonObject>(), true);
+    if (wifi_changed) netRestartLater(1500);  // after the response has left
+    return 200;
+}
+
+static void onPostSettings(AsyncWebServerRequest* r, JsonVariant& json) {
+    JsonDocument out;
+    int code = webApplySettings(json.as<JsonObjectConst>(), out);
+    sendJson(r, code, out);
 }
 
 static void onPostTime(AsyncWebServerRequest* r, JsonVariant& json) {

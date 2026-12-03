@@ -3,13 +3,17 @@
 #include <esp_partition.h>
 #include <esp_task_wdt.h>
 
+#include "camera.h"
 #include "capture.h"
 #include "config.h"
+#include "console.h"
 #include "net.h"
 #include "settings.h"
 #include "store.h"
 #include "timekeeping.h"
 #include "web.h"
+
+static esp_err_t g_wdt_init = ESP_FAIL;
 
 static void printPartitions() {
     esp_partition_iterator_t it = esp_partition_find(ESP_PARTITION_TYPE_ANY, ESP_PARTITION_SUBTYPE_ANY, nullptr);
@@ -21,15 +25,23 @@ static void printPartitions() {
     esp_partition_iterator_release(it);
 }
 
-void setup() {
-    Serial.begin(115200);
-    delay(500);
-    Serial.printf("\n[boot] %s %s, reset reason: %s\n", PROJECT_NAME, FW_VERSION, resetReasonText());
+// Also called by the console command "info", since the boot log is printed before a PC can listen.
+void printBootInfo() {
+    Serial.printf("[boot] %s %s, reset reason: %s\n", PROJECT_NAME, FW_VERSION, resetReasonText());
     Serial.printf("[boot] PSRAM %u bytes (%u free), flash %u bytes\n", ESP.getPsramSize(), ESP.getFreePsram(),
                   ESP.getFlashChipSize());
     printPartitions();
-    esp_err_t wdt = esp_task_wdt_init(WATCHDOG_TIMEOUT_S, true);  // a hung capture task resets the board
-    Serial.printf("[boot] watchdog %d s: %s\n", WATCHDOG_TIMEOUT_S, esp_err_to_name(wdt));
+    Serial.printf("[boot] watchdog %d s: %s\n", WATCHDOG_TIMEOUT_S, esp_err_to_name(g_wdt_init));
+    if (camPid()) Serial.printf("[boot] camera PID 0x%04x\n", camPid());
+    else Serial.println("[boot] camera: starting (type \"info\" again in a few seconds)");
+}
+
+void setup() {
+    Serial.begin(115200);
+    Serial.setDebugOutput(true);  // library and driver errors to this USB port too, not to the UART port
+    delay(500);
+    g_wdt_init = esp_task_wdt_init(WATCHDOG_TIMEOUT_S, true);  // a hung capture task resets the board
+    printBootInfo();
     settingsLoad();
     storeBegin();
     netBegin();
@@ -42,5 +54,6 @@ void setup() {
 
 void loop() {
     netLoop();
-    delay(200);
+    consoleLoop();
+    delay(20);
 }

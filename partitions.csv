@@ -1,0 +1,5 @@
+# Name,   Type, SubType, Offset,   Size
+# One app slot (no OTA); the rest of the 16 MB is LittleFS, photos only (the web app is inside the firmware).
+nvs,      data, nvs,     0x9000,   0x5000,
+app0,     app,  factory, 0x10000,  0x300000,
+spiffs,   data, spiffs,  0x310000, 0xCF0000,

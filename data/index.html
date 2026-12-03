@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111418">
+<title>esp32-timelapse</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>esp32-timelapse</h1>
+  <span id="mock-badge" class="badge warn" hidden>mock mode</span>
+  <span id="hdr-ip" class="muted small"></span>
+  <span id="hdr-conn" class="badge">connecting</span>
+</header>
+
+<main>
+<!-- Dashboard -->
+<section id="view-dash" class="view">
+  <div class="card">
+    <div class="row between"><h2>Session</h2><span id="dash-state" class="badge">idle</span></div>
+    <div id="dash-name" class="muted"></div>
+    <div class="grid2">
+      <div><div class="label">Frames</div><div id="dash-frames" class="big">0</div></div>
+      <div><div class="label">Next photo in</div><div id="dash-next" class="big">-</div></div>
+      <div><div class="label">Missed</div><div id="dash-missed">0</div></div>
+      <div><div class="label">Photos / time left</div><div id="dash-left">-</div></div>
+    </div>
+    <div id="dash-paused" class="note warn" hidden>Storage full: paused. Delete an older session before the next planned photo, or the session stops.</div>
+    <img id="dash-last" class="frame" alt="last photo" hidden>
+    <div class="row"><button id="dash-stop" class="danger" hidden>Stop session</button>
+      <button id="dash-new" data-go="start">New session</button></div>
+  </div>
+  <div class="card">
+    <h2>Device</h2>
+    <table class="kv">
+      <tr><th>Storage</th><td id="dash-storage">-</td></tr>
+      <tr><th>Clock</th><td id="dash-clock">-</td></tr>
+      <tr><th>Wi-Fi</th><td id="dash-wifi">-</td></tr>
+      <tr><th>Address</th><td id="dash-ip">-</td></tr>
+      <tr><th>Uptime</th><td id="dash-uptime">-</td></tr>
+      <tr><th>Errors</th><td id="dash-errors">0</td></tr>
+      <tr><th>Last reset</th><td id="dash-reset">-</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- Preview -->
+<section id="view-preview" class="view" hidden>
+  <div class="card">
+    <div class="canvas-wrap"><canvas id="live" width="640" height="480"></canvas></div>
+    <div id="live-note" class="note" hidden>A session is running: this is its latest photo, so the camera is never disturbed.</div>
+    <div class="row">
+      <label class="toggle"><input type="checkbox" id="grid-on" checked> Grid</label>
+      <label class="toggle"><input type="checkbox" id="focus-on"> Focus mode</label>
+    </div>
+    <div id="focus-box" hidden>
+      <div class="row between"><span class="label">Sharpness</span><span><span id="focus-score" class="big">-</span> <span class="muted">best <span id="focus-best">-</span></span></span></div>
+      <div class="meter"><div id="focus-bar"></div><div id="focus-best-mark"></div></div>
+      <div class="muted small">Turn the lens slowly; stop where the bar is highest. Measured on the centre at full resolution, exposure frozen.</div>
+    </div>
+  </div>
+</section>
+
+<!-- Start a session, and device settings -->
+<section id="view-start" class="view" hidden>
+  <div class="card">
+    <h2>New session</h2>
+    <label>Name <input id="st-name" placeholder="e.g. Basil on the windowsill" maxlength="60"></label>
+    <div class="label">Quality</div>
+    <div id="st-preset" class="seg">
+      <label><input type="radio" name="preset" value="standard" checked><span>Standard<br><small>800×600</small></span></label>
+      <label><input type="radio" name="preset" value="high"><span>High<br><small>1600×1200</small></span></label>
+      <label><input type="radio" name="preset" value="full"><span>Full<br><small>2048×1536</small></span></label>
+    </div>
+    <div id="st-estimate" class="muted small"></div>
+    <label>Interval
+      <span class="row"><input id="st-interval" type="number" min="1" value="5" class="num">
+      <select id="st-interval-unit"><option value="1">seconds</option><option value="60">minutes</option><option value="3600">hours</option></select></span>
+    </label>
+    <label>End
+      <span class="row"><select id="st-end-type"><option value="none">when stopped or full</option><option value="frames">after a number of photos</option><option value="duration">after a duration</option></select>
+      <input id="st-end-value" type="number" min="1" value="100" class="num" hidden>
+      <select id="st-end-unit" hidden><option value="60">minutes</option><option value="3600">hours</option><option value="86400">days</option></select></span>
+    </label>
+    <label>Time zone <select id="st-tz"></select></label>
+    <label>Exposure <select id="st-exposure"><option value="auto">Auto, smooth</option><option value="lock">Locked (constant light, e.g. indoor plants)</option></select></label>
+    <div id="st-calc" class="calc"></div>
+    <div id="st-warn" class="note warn" hidden></div>
+    <button id="st-start" class="primary">Start</button>
+  </div>
+
+  <details class="card" id="set-box">
+    <summary><h2>Device settings</h2></summary>
+    <h3>Camera</h3>
+    <label class="toggle"><input type="checkbox" id="set-rotate"> Rotate 180° (camera upside down)</label>
+    <label class="toggle"><input type="checkbox" id="set-mirror"> Mirror</label>
+    <h3>Exposure</h3>
+    <label>Smoothing k (0-1) <input id="set-k" type="number" step="0.05" min="0.05" max="1" class="num"></label>
+    <label>Largest step per photo (stops) <input id="set-s" type="number" step="0.05" min="0.05" max="2" class="num"></label>
+    <label>Longest exposure (ms) <input id="set-maxexp" type="number" min="1" max="10000" class="num"></label>
+    <label>Highest gain (dB) <input id="set-maxgain" type="number" min="0" max="36" class="num"></label>
+    <label>Mains frequency (anti-banding) <select id="set-mains"><option value="60">60 Hz (Taiwan)</option><option value="50">50 Hz</option><option value="0">off</option></select></label>
+    <h3>Wi-Fi</h3>
+    <label>Mode <select id="set-wifi-mode"><option value="sta_ap">Home Wi-Fi, own network if it fails</option><option value="sta">Home Wi-Fi only</option><option value="ap">Own network only</option></select></label>
+    <label>Home network name <input id="set-ssid" autocomplete="off"></label>
+    <label>Home network password <input id="set-pass" type="password" placeholder="unchanged" autocomplete="new-password"></label>
+    <label>Own network password (8+ characters) <input id="set-ap-pass" type="password" placeholder="unchanged" autocomplete="new-password"></label>
+    <label>Switch to own network after (s) <input id="set-fallback" type="number" min="5" class="num"></label>
+    <div class="muted small">No login: anyone on the same Wi-Fi can open this app and delete sessions.</div>
+    <button id="set-save">Save settings</button>
+  </details>
+</section>
+
+<!-- Sessions -->
+<section id="view-sessions" class="view" hidden>
+  <div id="sess-list"></div>
+  <div id="sess-detail" class="card" hidden>
+    <div class="row between"><h2 id="sess-title"></h2><button id="sess-back">Back</button></div>
+    <div id="sess-info" class="muted small"></div>
+    <div class="row">
+      <button id="sess-video" class="primary">Make video</button>
+      <button id="sess-rename">Rename</button>
+      <a id="sess-log" class="button" download>Log (CSV)</a>
+      <button id="sess-delete" class="danger">Delete</button>
+    </div>
+    <div id="sess-thumbs" class="thumbs"></div>
+    <button id="sess-more" hidden>Show more</button>
+  </div>
+  <div id="viewer" class="modal" hidden>
+    <div class="modal-body">
+      <img id="viewer-img" alt="frame">
+      <div class="row between">
+        <button id="viewer-prev">‹</button><span id="viewer-label"></span><button id="viewer-next">›</button>
+      </div>
+      <div class="row">
+        <button id="viewer-full">Full resolution</button>
+        <a id="viewer-dl" class="button" download>Download</a>
+        <button id="viewer-close">Close</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Video -->
+<section id="view-video" class="view" hidden>
+  <div class="card">
+    <label>Session <select id="vid-session"></select></label>
+    <div class="canvas-wrap"><canvas id="vid-canvas" width="400" height="300"></canvas></div>
+    <div class="row"><button id="vid-play" class="primary">Play</button><span id="vid-pos" class="muted small"></span></div>
+    <div class="grid2">
+      <label>Frames per second <input id="vid-fps" type="number" min="1" max="60" value="30" class="num"></label>
+      <label>Use 1 photo out of <input id="vid-skip" type="number" min="1" value="1" class="num"></label>
+      <label>From photo <input id="vid-from" type="number" min="1" value="1" class="num"></label>
+      <label>To photo <input id="vid-to" type="number" min="1" value="1" class="num"></label>
+    </div>
+    <label class="toggle"><input type="checkbox" id="vid-deflicker"> Deflicker</label>
+    <label id="vid-window-box" hidden>Deflicker window (photos, odd) <input id="vid-window" type="number" min="3" max="31" step="2" value="9" class="num"></label>
+    <label class="toggle"><input type="checkbox" id="vid-stamp"> Date and time</label>
+    <div id="vid-stamp-box" class="row" hidden>
+      <select id="vid-corner"><option value="br">bottom right</option><option value="bl">bottom left</option><option value="tr">top right</option><option value="tl">top left</option></select>
+      <select id="vid-size"><option value="s">small</option><option value="m" selected>medium</option><option value="l">large</option></select>
+    </div>
+    <div id="vid-info" class="calc"></div>
+    <div id="vid-warn" class="note warn" hidden></div>
+    <div class="row"><button id="vid-export" class="primary">Export video</button><button id="vid-cancel" hidden>Cancel</button></div>
+    <div id="vid-progress-box" hidden><progress id="vid-progress" max="1" value="0"></progress> <span id="vid-progress-text" class="small"></span></div>
+    <div id="vid-result" class="note" hidden></div>
+    <div class="muted small">Export plays the video in real time while recording, at preview size. Keep the screen on until it finishes.</div>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-go="dash" class="active">Home</button>
+  <button data-go="preview">Preview</button>
+  <button data-go="start">Start</button>
+  <button data-go="sessions">Sessions</button>
+  <button data-go="video">Video</button>
+</nav>
+<div id="toast" hidden></div>
+
+<script src="video.js"></script>
+<script src="api.js"></script>
+<script src="mock.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

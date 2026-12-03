@@ -1,0 +1,140 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>app tests (mock mode)</title>
+<script src="harness.js"></script>
+<body>
+<iframe id="app" src="../../data/index.html" style="width:420px;height:800px"></iframe>
+<script>
+// End to end in mock mode: every view of SPEC §7 shows its required elements, and the main flows work.
+var W, D;
+function $(id) { return D.getElementById(id); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function until(cond, ms) {
+  var t0 = Date.now();
+  return new Promise(function (resolve) {
+    (function check() {
+      var v = false;
+      try { v = cond(); } catch (e) {}
+      if (v || Date.now() - t0 > ms) return resolve(!!v);
+      setTimeout(check, 50);
+    })();
+  });
+}
+function text(id) { return $(id).textContent; }
+function visible(id) { return !$(id).hidden && !$(id).closest('[hidden]'); }
+function set(id, v) { $(id).value = v; $(id).dispatchEvent(new W.Event('input')); $(id).dispatchEvent(new W.Event('change')); }
+
+document.getElementById('app').onload = function () {
+  W = this.contentWindow;
+  D = W.document;
+  W.confirm = function () { return true; };
+  W.prompt = function () { return 'Renamed by test'; };
+  run().catch(function (e) { T.ok(false, 'test script error', e.message); }).then(T.done);
+};
+
+async function run() {
+  T.ok(W.TL.api.isMock, 'mock mode from file://');
+  T.ok(visible('mock-badge'), 'mock badge shown');
+
+  // Dashboard
+  T.ok(await until(function () { return text('hdr-conn') === 'connected'; }, 3000), 'dashboard: status polled');
+  ['dash-state', 'dash-frames', 'dash-next', 'dash-missed', 'dash-left', 'dash-storage', 'dash-clock', 'dash-wifi',
+    'dash-ip', 'dash-uptime', 'dash-errors', 'dash-reset'].forEach(function (id) {
+    T.ok($(id) && text(id).length > 0, 'dashboard: ' + id + ' filled');
+  });
+  T.eq(text('dash-state'), 'idle', 'dashboard: idle at first');
+  T.ok(/internal flash/.test(text('dash-storage')), 'dashboard: storage backend shown');
+  T.ok(/192\.168\.1\.42/.test(text('dash-ip')), 'dashboard: IP shown');
+  T.ok(/set/.test(text('dash-clock')), 'dashboard: phone time sent at load');
+
+  // Preview
+  W.TL.app.show('preview');
+  T.ok(await until(function () { return $('live').width === 640; }, 3000), 'preview: live frame drawn');
+  T.ok(visible('grid-on') && visible('focus-on'), 'preview: grid and focus toggles');
+  $('focus-on').click();
+  T.ok(await until(function () { return visible('focus-box') && /\d/.test(text('focus-score')); }, 3000), 'preview: focus score shown');
+  T.ok(Number(text('focus-best')) >= Number(text('focus-score')), 'preview: best >= current');
+  $('focus-on').click();
+
+  // Start
+  W.TL.app.show('start');
+  T.ok(await until(function () { return $('st-tz').options.length > 10; }, 3000), 'start: time zone list filled');
+  T.ok(/Asia\/Taipei/.test($('st-tz').selectedOptions[0].textContent), 'start: list opens on the last zone used');
+  T.ok(/Standard \d+ · High \d+ · Full \d+/.test(text('st-estimate')), 'start: photos left for each preset');
+  set('st-interval', '5');
+  set('st-interval-unit', '1');
+  set('st-end-type', 'frames');
+  set('st-end-value', '1000');
+  T.ok(visible('st-warn') && /Does not fit/.test(text('st-warn')), 'start: warns when the session does not fit');
+  set('st-end-value', '10');
+  T.ok(/10 photos over 50 s → video of 0\.3 s/.test(text('st-calc')), 'start: live calculation', text('st-calc'));
+  ['set-rotate', 'set-mirror', 'set-k', 'set-s', 'set-maxexp', 'set-maxgain', 'set-mains', 'set-wifi-mode', 'set-ssid',
+    'set-pass', 'set-ap-pass', 'set-fallback', 'set-save'].forEach(function (id) { T.ok(!!$(id), 'settings: ' + id); });
+  set('st-name', 'Test run');
+  set('st-interval', '1');
+  $('st-start').click();
+  T.ok(await until(function () { return text('dash-state') === 'running'; }, 3000), 'start: session running on the dashboard');
+  T.ok(await until(function () { return Number(text('dash-frames')) >= 2; }, 5000), 'start: frames counted');
+  T.ok(await until(function () { return visible('dash-last'); }, 3000), 'dashboard: last photo shown');
+  W.TL.app.show('preview');
+  T.ok(await until(function () { return visible('live-note'); }, 3000), 'preview: latest photo during a session, with a note');
+  W.TL.app.show('dash');
+  $('dash-stop').click();
+  T.ok(await until(function () { return text('dash-state') === 'idle'; }, 3000), 'dashboard: stop');
+
+  // Sessions
+  W.TL.app.show('sessions');
+  T.ok(await until(function () { return $('sess-list').querySelectorAll('.sess').length === 4; }, 3000), 'sessions: list (3 + the test run)');
+  T.ok(/ended by reboot \(brownout\)/.test(text('sess-list')), 'sessions: reboot reason shown');
+  var cards = $('sess-list').querySelectorAll('.sess');
+  cards[1].click();  // Basil, 75 photos
+  T.ok(await until(function () { return visible('sess-detail') && $('sess-thumbs').children.length === 60; }, 3000), 'sessions: 60 thumbnails first');
+  T.ok(visible('sess-more'), 'sessions: show more');
+  $('sess-more').click();
+  T.eq($('sess-thumbs').children.length, 75, 'sessions: all thumbnails after "show more"');
+  T.ok(await until(function () { return /^blob:/.test($('sess-log').href); }, 3000), 'sessions: log download link');
+  $('sess-thumbs').children[4].click();
+  T.ok(await until(function () { return visible('viewer') && /^blob:/.test($('viewer-img').src); }, 3000), 'sessions: frame viewer');
+  T.ok(/5 \/ 75/.test(text('viewer-label')), 'sessions: viewer on photo 5');
+  $('viewer-full').click();
+  T.ok(await until(function () { return /full/.test(text('viewer-label')); }, 3000), 'sessions: full resolution');
+  T.ok(await until(function () { return $('viewer-dl').download === 's0003-000005.jpg'; }, 3000), 'sessions: download name', $('viewer-dl').download);
+  $('viewer-close').click();
+  $('sess-rename').click();
+  T.ok(await until(function () { return text('sess-title') === 'Renamed by test'; }, 3000), 'sessions: rename');
+
+  // Video
+  await W.TL.app.selectVideoSession('s0001');  // the flicker session
+  W.TL.app.show('video');
+  T.ok(await until(function () { return /40 photos at 30 fps → 1\.3 s of video, 400×300/.test(text('vid-info')); }, 3000), 'video: info', text('vid-info'));
+  ['vid-fps', 'vid-from', 'vid-to', 'vid-skip', 'vid-deflicker', 'vid-stamp', 'vid-export', 'vid-play'].forEach(function (id) { T.ok(!!$(id), 'video: ' + id); });
+  set('vid-skip', '2');
+  T.ok(/20 photos/.test(text('vid-info')), 'video: skip halves the photos');
+  set('vid-skip', '1');
+  $('vid-deflicker').click();
+  T.ok(await until(function () { return Object.keys(W.TL.app.state().vid.means).length === 40; }, 5000), 'video: brightness measured for deflicker');
+  var vid = W.TL.app.state().vid, o = W.TL.app.opts();
+  var gains = W.TL.video.deflickerGains(o.frames.map(function (n) { return vid.means[n]; }), 9, 0.5, 2);
+  T.near(gains[12], 0.5, 0.03, 'video: mock frame 13 (2x lamp) gets gain 0.5');
+  T.near(gains[0], 1, 0.03, 'video: a normal frame keeps gain 1');
+  $('vid-stamp').click();
+  T.ok(visible('vid-stamp-box'), 'video: overlay corner and size');
+
+  // Real export only when opened by hand as app.test.html?export (headless, MediaRecorder stalls virtual time).
+  var hasRecorder = !!(W.MediaRecorder && W.HTMLCanvasElement.prototype.captureStream);
+  if (!/export/.test(location.search) || !hasRecorder) {
+    T.note('export not run here: open app.test.html?export in a desktop browser (SPEC §8)');
+  } else {
+    set('vid-to', '30');
+    await W.TL.app.exportVideo();
+    var r = W.TL.app.lastExport;
+    if (r) {
+      T.eq(r.drawn, 30, 'export: every selected frame drawn');
+      T.ok(r.bytes > 0, 'export: file not empty', r.mime + ', ' + r.bytes + ' bytes, ' + r.late + ' late');
+    } else {
+      T.note('export produced no file headless: checked by hand (SPEC §8)');
+    }
+  }
+}
+</script>
+</body>

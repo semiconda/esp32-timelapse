@@ -1,6 +1,6 @@
 # esp32-timelapse
 
-A standalone time-lapse camera on an ESP32-S3 camera board. The board photographs a scene at a fixed interval,
+A standalone time-lapse camera on an ESP32-S3-N16R8-CAM board. The board photographs a scene at a fixed interval,
 stores the photos in its internal flash, and serves a web app. A phone uses the app to set up a session, watch
 it, and assemble the video on the phone itself. No cloud and no internet are needed. The internet is used only,
 when available, to set the clock (NTP).
@@ -61,15 +61,15 @@ Flashing a different firmware or partition table erases them.
 1. Power the board. Without a known home network it opens its own Wi-Fi network `esp32-timelapse`, password
    `timelapse`.
 2. Join that network with the phone and open `http://192.168.4.1`.
-3. Optionally, in Start → Device settings, enter a home Wi-Fi and save. The camera joins it and shows its new
-   address on the Home view. If the home Wi-Fi is lost for 30 s, the camera opens its own network again and keeps
-   photographing. On the home Wi-Fi, the phone keeps its internet while checking the camera, any device at home
-   can open the app, and the camera sets its clock from the internet, so photo times are right even after a
+3. Optionally, in Start → Device settings, enter a home Wi-Fi and save. The board joins it and shows its new
+   address on the Home view. If the home Wi-Fi is lost for 30 s, the board opens its own network again and keeps
+   photographing. On the home Wi-Fi, the phone keeps its internet while checking the board, any device at home
+   can open the app, and the board sets its clock from the internet, so photo times are right even after a
    power cut without a phone opening the app. This mode, and setting the clock from the internet, are written
    but not tested yet.
 
 Notes for phones:
-- Android may warn that the camera's own network has no internet: choose to stay connected.
+- Android may warn that the board's own network has no internet: choose to stay connected.
 - Android Chrome may not open `.local` names: use the address shown on the Home view.
 - Keep the screen on during a video export.
 
@@ -101,7 +101,7 @@ the image at full resolution with the exposure frozen. Stop where it is highest.
 
 ## Mock mode
 
-Opening `data/index.html` from disk runs the app with a fake camera and fake sessions, for development without
+Opening `data/index.html` from disk runs the app with a fake board and fake sessions, for development without
 the board.
 
 ## Serial console

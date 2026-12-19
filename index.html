@@ -187,6 +187,11 @@
       0.0 % and 0.0 %.</td><td class="ok">passed</td></tr>
     <tr><td>Power cut</td><td>The session ends cleanly and keeps its photos</td><td>Unplugged during a session:
       after power-up it shows "ended: reboot (power-on)" with all 29 photos.</td><td class="ok">passed</td></tr>
+    <tr><td>Camera failure and frozen board</td><td>A camera failure costs one photo, then the camera is
+      restarted. A frozen board is restarted by its watchdog and the session closes, keeping its photos</td>
+      <td>Test firmware, 19 December. Camera switched off during a session: the next photo failed, the camera
+      was restarted, every later photo was saved. Photo task frozen: the watchdog restarted the board, and the
+      session showed "ended: reboot (watchdog)" with its 12 photos.</td><td class="ok">passed</td></tr>
     <tr><td>Unit tests</td><td>Schedule, exposure, storage and file-name logic</td><td>21 of 21 pass, run on the
       ESP32-S3 itself.</td><td class="ok">passed</td></tr>
     <tr><td>Memory full</td><td>The estimate of photos left is right within 10 %, then the session pauses and

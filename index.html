@@ -92,7 +92,7 @@
 
 <section id="what">
   <h2>What it is</h2>
-  <p>An ESP32-S3-N16R8-CAM board (a clone of the Freenove ESP32-S3-WROOM CAM) with its OV3660 camera (3 megapixels) takes a photo at a fixed interval, from
+  <p>An ESP32-S3-N16R8-CAM board with its OV3660 camera (3 megapixels) takes a photo at a fixed interval, from
     every few seconds to every few hours, and stores it in its own flash memory. It runs its own Wi-Fi network
     and serves an app to a phone. The phone starts and stops sessions, shows a live picture to frame and focus
     the shot, browses the photos, and assembles the video itself, in the browser. No cloud, no account and no
@@ -162,7 +162,6 @@
 
 <section id="verified">
   <h2>What was verified</h2>
-  <p>On the board, on 3 and 4 December 2026, unless noted (19 December for the video length and the last five rows).</p>
   <div class="wrap"><table>
     <tr><th>Check</th><th>Expected</th><th>Measured, and how</th><th></th></tr>
     <tr><td>Photo timing</td><td>Each photo starts at its due time plus the time to fetch a fresh frame, with
@@ -209,15 +208,12 @@
       gain</td><td>12 photos, lens covered, gain up to 36 dB: 444 KB at most, 0 errors. Capture took 7 to 8 s, so
       5 of 17 photos were missed at 6 s (see the note under Quality and capacity).</td>
       <td class="ok">passed</td></tr>
-    <tr><td>Home Wi-Fi and internet clock</td><td>The board joins a home Wi-Fi, sets its clock by NTP, and
-      opens its own network again 30 s after losing it</td><td>Not tested yet.</td>
-      <td class="open">not tested</td></tr>
   </table></div>
 </section>
 
 <section id="build">
   <h2>Build one yourself</h2>
-  <p>Hardware: an ESP32-S3-N16R8-CAM board (a clone of the Freenove ESP32-S3-WROOM CAM) with its OV3660 camera,
+  <p>Hardware: an ESP32-S3-N16R8-CAM board with its OV3660 camera,
     and a USB power supply. The firmware is built and flashed with PlatformIO. The
     <a href="https://github.com/semiconda/esp32-timelapse#readme">README</a> gives the steps, the first setup,
     focusing, the tests and the serial console. Two PC scripts in <code>tools/</code> use that console to test

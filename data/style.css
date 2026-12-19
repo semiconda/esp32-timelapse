@@ -1,6 +1,17 @@
+/* Viewfinder look, shared with the project website (index.html): black, thin lines, corner marks, monospace data. */
 :root {
-  --bg: #111418; --card: #1b2027; --line: #2c333d; --text: #e6e9ee; --muted: #8b95a3;
-  --accent: #4fa3ff; --warn: #f0b429; --danger: #e5534b; --ok: #3fb950;
+  --bg: #050505; --card: #101010; --line: #333; --text: #f0f0f0; --muted: #8c8c8c;
+  --accent: #ffd23f; --warn: #ff9f1a; --danger: #ff3b30; --ok: #34c759;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+  --corners:
+    linear-gradient(var(--text), var(--text)) top left / 16px 2px no-repeat,
+    linear-gradient(var(--text), var(--text)) top left / 2px 16px no-repeat,
+    linear-gradient(var(--text), var(--text)) top right / 16px 2px no-repeat,
+    linear-gradient(var(--text), var(--text)) top right / 2px 16px no-repeat,
+    linear-gradient(var(--text), var(--text)) bottom left / 16px 2px no-repeat,
+    linear-gradient(var(--text), var(--text)) bottom left / 2px 16px no-repeat,
+    linear-gradient(var(--text), var(--text)) bottom right / 16px 2px no-repeat,
+    linear-gradient(var(--text), var(--text)) bottom right / 2px 16px no-repeat;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -21,7 +32,7 @@ label { display: block; margin: 10px 0; }
 label.toggle { display: flex; gap: 8px; align-items: center; color: var(--text); font-size: 15px; }
 .big { font-size: 24px; font-weight: 600; color: var(--text); }
 .muted { color: var(--muted); } .small { font-size: 12px; }
-input, select, button, .button { font: inherit; color: var(--text); background: #232a33; border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; }
+input, select, button, .button { font: inherit; color: var(--text); background: #181818; border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; }
 input, select { width: 100%; margin-top: 4px; }
 input[type=checkbox], input[type=radio] { width: auto; margin: 0; }
 input.num { width: 7em; } .row select, .row input { width: auto; flex: 1; min-width: 0; }
@@ -29,10 +40,10 @@ button, .button { cursor: pointer; text-decoration: none; display: inline-block;
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 button.danger { border-color: var(--danger); color: var(--danger); }
 button:disabled { opacity: 0.5; }
-.badge { font-size: 12px; padding: 3px 8px; border-radius: 99px; background: #2c333d; color: var(--muted); white-space: nowrap; }
+.badge { font-size: 12px; padding: 3px 8px; border-radius: 99px; background: #222; color: var(--muted); white-space: nowrap; }
 .badge.ok { background: rgba(63,185,80,.15); color: var(--ok); } .badge.warn { background: rgba(240,180,41,.15); color: var(--warn); }
 .badge.bad { background: rgba(229,83,75,.15); color: var(--danger); }
-.note { margin: 10px 0; padding: 8px 10px; border-radius: 8px; background: #232a33; font-size: 13px; }
+.note { margin: 10px 0; padding: 8px 10px; border-radius: 8px; background: #181818; font-size: 13px; }
 .note.warn { background: rgba(240,180,41,.12); color: var(--warn); }
 .calc { margin: 10px 0; font-size: 14px; }
 table.kv { width: 100%; border-collapse: collapse; } table.kv th { text-align: left; color: var(--muted); font-weight: normal; padding: 4px 0; width: 35%; } table.kv td { padding: 4px 0; }
@@ -41,7 +52,7 @@ table.kv { width: 100%; border-collapse: collapse; } table.kv th { text-align: l
 .seg { display: flex; gap: 6px; margin: 6px 0; } .seg label { flex: 1; margin: 0; }
 .seg input { position: absolute; opacity: 0; } .seg span { display: block; text-align: center; padding: 8px 4px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); }
 .seg input:checked + span { border-color: var(--accent); background: rgba(79,163,255,.12); }
-.meter { position: relative; height: 10px; background: #232a33; border-radius: 5px; margin: 6px 0; overflow: hidden; }
+.meter { position: relative; height: 10px; background: #181818; border-radius: 5px; margin: 6px 0; overflow: hidden; }
 #focus-bar { height: 100%; width: 0; background: var(--ok); } #focus-best-mark { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--warn); left: 0; }
 .sess { display: flex; gap: 12px; align-items: center; cursor: pointer; }
 .sess canvas, .sess img { width: 96px; height: 72px; object-fit: cover; border-radius: 6px; flex: none; background: #000; }
@@ -51,6 +62,18 @@ table.kv { width: 100%; border-collapse: collapse; } table.kv th { text-align: l
 .modal { position: fixed; inset: 0; z-index: 5; background: rgba(0,0,0,.85); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .modal-body { width: 100%; max-width: 900px; } .modal-body img, .modal-body canvas { width: 100%; border-radius: 6px; }
 progress { width: 70%; }
-#toast { position: fixed; left: 16px; right: 16px; bottom: 76px; z-index: 6; padding: 10px 14px; border-radius: 8px; background: #2c333d; text-align: center; }
+#toast { position: fixed; left: 16px; right: 16px; bottom: 76px; z-index: 6; padding: 10px 14px; border-radius: 8px; background: #222; text-align: center; }
 #toast.bad { background: #5c2320; }
+/* Viewfinder details: square corners, monospace labels and numbers, corner marks around pictures. */
+header h1 { font-family: var(--mono); letter-spacing: 0.02em; }
+header h1::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.45em 0.1em 0; border-radius: 50%; background: var(--danger); vertical-align: middle; }
+h2, h3, .label, label, nav button, .badge, table.kv th, .big, #toast { font-family: var(--mono); }
+h2, h3, .label, nav button, table.kv th { text-transform: uppercase; letter-spacing: 0.08em; }
+h2 { font-size: 13px; color: var(--accent); }
+.card, .note, input, select, button, .button, .seg span, .badge, #toast, .meter { border-radius: 2px; }
+button.primary { color: #000; }
+.seg input:checked + span { background: rgba(255,210,63,.12); }
+.frame, canvas, .modal-body img, .modal-body canvas { border-radius: 0; }
+.canvas-wrap, .frame { padding: 8px; background: var(--corners); }
+.frame { margin-top: 8px; }
 [hidden] { display: none !important; }

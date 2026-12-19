@@ -93,6 +93,11 @@
     <li><strong>Video</strong>: choose the speed, the range, and options such as deflicker and a date and
       time overlay, then export a video file (MP4 or WebM, depending on the phone's browser).</li>
   </ol>
+  <p>Optionally, in Start → Device settings, the camera can join a home Wi-Fi instead of running its own. The
+    phone then stays on its usual network, with internet, while checking the camera, and any phone or computer
+    at home can open the app. The camera also sets its clock from the internet (NTP), so the photo times are
+    right even after a power cut, without a phone opening the app. If the home Wi-Fi is lost for 30 s, it opens
+    its own network again and keeps photographing. This mode is written but not tested yet.</p>
   <h3>Quality and capacity</h3>
   <div class="wrap"><table>
     <tr><th>Quality</th><th>Photo</th><th>Shortest interval</th><th>Photos in the memory (indoor scene)</th></tr>
@@ -155,6 +160,9 @@
       to the end.</td><td class="open">open</td></tr>
     <tr><td>Timing against an outside clock</td><td>Intervals of 2.00 s on a photographed stopwatch</td>
       <td>Not done yet. The timing above uses the board's own clock.</td><td class="open">open</td></tr>
+    <tr><td>Home Wi-Fi and internet clock</td><td>The camera joins a home Wi-Fi, sets its clock by NTP, and
+      opens its own network again 30 s after losing it</td><td>Not tested yet.</td>
+      <td class="open">not tested</td></tr>
   </table></div>
 </section>
 
@@ -163,7 +171,9 @@
   <p>Hardware: an ESP32-S3-N16R8-CAM board (a clone of the Freenove ESP32-S3-WROOM CAM) with its OV3660 camera,
     and a USB power supply. The firmware is built and flashed with PlatformIO. The
     <a href="https://github.com/semiconda/esp32-timelapse#readme">README</a> gives the steps, the first setup,
-    focusing, the tests and the serial console.</p>
+    focusing, the tests and the serial console. Two PC scripts in <code>tools/</code> use that console to test
+    the board and copy a whole session's photos to a computer over the USB cable, without joining the camera's
+    Wi-Fi.</p>
 </section>
 
 <footer>esp32-timelapse, by semiconda. Source code on

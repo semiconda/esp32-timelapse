@@ -63,7 +63,10 @@ Flashing a different firmware or partition table erases them.
 2. Join that network with the phone and open `http://192.168.4.1`.
 3. Optionally, in Start → Device settings, enter a home Wi-Fi and save. The camera joins it and shows its new
    address on the Home view. If the home Wi-Fi is lost for 30 s, the camera opens its own network again and keeps
-   photographing.
+   photographing. On the home Wi-Fi, the phone keeps its internet while checking the camera, any device at home
+   can open the app, and the camera sets its clock from the internet, so photo times are right even after a
+   power cut without a phone opening the app. This mode, and setting the clock from the internet, are written
+   but not tested yet.
 
 Notes for phones:
 - Android may warn that the camera's own network has no internet: choose to stay connected.
@@ -88,6 +91,7 @@ the image at full resolution with the exposure frozen. Stop where it is highest.
 - `test/test_core/`: unit tests of `lib/core`, run on the board.
 - `test/web/`: browser tests of the app and the video maths.
 - `scripts/pack_web.py`: packs `data/` into the firmware.
+- `tools/`: PC scripts that talk to the board over the USB cable (see Serial console).
 
 ## Tests
 
@@ -104,6 +108,18 @@ the board.
 
 At 115200 baud on the USB port, `help` lists the commands: status, start, stop, sessions, photos and logs as
 base64, live snapshots, and the boot summary (`info`). It answers with the same JSON as the web API.
+
+Two PC scripts in `tools/` use the console, so the board can be tested and its photos copied without joining
+its Wi-Fi. They need Python with pyserial, for example PlatformIO's own Python
+(`~/.platformio/penv/Scripts/python.exe` on Windows).
+
+- `serial_console.py`: `ports` lists the serial ports, `mon COM5 20` prints everything the board writes for
+  20 s, `cmd COM5 "status"` sends one command and prints the answer. Photos and logs in the answer are saved
+  to `tools/out/`.
+- `fetch_session.py COM5 s0020 333 prev photos/`: copies the log and all 333 previews of session `s0020` into
+  `photos/`. Use `full` instead of `prev` for the full-size photos.
+
+Opening the port with these scripts does not restart the board.
 
 ## Troubleshooting
 

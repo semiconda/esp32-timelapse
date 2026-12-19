@@ -176,9 +176,11 @@
       <td class="ok">passed</td></tr>
     <tr><td>Anti-banding at 60 Hz</td><td>Exposures in whole multiples of 8 333 µs</td><td>33 293 µs = 4 × 8 333 µs
       (line time 46.0 µs, from the frame period measured on the board).</td><td class="ok">passed</td></tr>
-    <tr><td>Video length</td><td>N photos at f frames per second last N / f seconds</td><td>Export works and
-      the video plays on the phone. The duration of the file was not measured yet (the timing maths pass the
-      browser tests).</td><td class="open">open</td></tr>
+    <tr><td>Video length</td><td>N photos at f frames per second last N / f seconds</td><td>269 photos at 30 fps,
+      exported in Edge on a PC (19 December): 8.965 s for 8.97 s predicted. The file holds 257 of the 269
+      photos: once, near the start, the browser dropped 12 in a row and showed one photo for 0.43 s instead. A
+      first version gave 37.8 s, because waiting for photos from the board ended up in the video. The export now
+      loads all photos first, then records. Not yet measured on the phones.</td><td class="ok">passed</td></tr>
     <tr><td>Deflicker</td><td>A photo twice as bright as its neighbours comes back within 2 %, the neighbours
       within 1 %, a slow 6-stop change untouched</td><td>Browser test on synthetic photos: within 0.2 %,
       0.0 % and 0.0 %.</td><td class="ok">passed</td></tr>

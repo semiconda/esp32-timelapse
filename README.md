@@ -40,6 +40,12 @@ Indoor scene, 2026-12-03:
 The internal flash holds 12.9 MB of photos: a few hundred Standard photos. The app shows how many photos still
 fit before and during a session. A microSD card is not supported yet.
 
+At the shortest interval, photos can be missed once the memory is partly full. In two runs at 3 s (Standard)
+until the memory was full, none of the first 50 photos was missed, then misses became more frequent as the
+memory filled: 44 of 338 and 38 of 307 planned photos in all (2026-12-19). The delay before each photo grew from
+about 0.17 s to 0.6 s while the capture itself kept the same time, so saving most likely slows down as the memory
+fills. At 10 s, no photo was missed in a 55-minute run.
+
 ## Build and flash
 
 Requires [PlatformIO](https://platformio.org/). Connect the board's USB port labelled OTG (the ESP32-S3's own USB),

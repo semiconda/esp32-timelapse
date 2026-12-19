@@ -133,6 +133,11 @@
   </table></div>
   <p class="dim small">The memory holds 12.9 MB of photos. Busier scenes make larger files and fewer photos.
     A microSD card is not supported yet.</p>
+  <p class="dim small">At the shortest interval, photos can be missed once the memory is partly full. In two runs
+    at 3 s (Standard) until the memory was full, none of the first 50 photos was missed, then misses became more
+    frequent as the memory filled: 44 of 338 and 38 of 307 planned photos in all. The delay before each photo
+    grew from about 0.17 s to 0.6 s while the capture itself kept the same time, so saving most likely slows
+    down as the memory fills. At 10 s, no photo was missed in a 55-minute run.</p>
 </section>
 
 <section id="how">
@@ -155,7 +160,7 @@
 
 <section id="verified">
   <h2>What was verified</h2>
-  <p>On the board, on 3 and 4 December 2026, unless noted.</p>
+  <p>On the board, on 3 and 4 December 2026, unless noted (19 December for the last four rows).</p>
   <div class="wrap"><table>
     <tr><th>Check</th><th>Expected</th><th>Measured, and how</th><th></th></tr>
     <tr><td>Photo timing</td><td>Each photo starts at its due time plus the time to fetch a fresh frame, with
@@ -182,10 +187,20 @@
     <tr><td>Unit tests</td><td>Schedule, exposure, storage and file-name logic</td><td>21 of 21 pass, run on the
       ESP32-S3 itself.</td><td class="ok">passed</td></tr>
     <tr><td>Memory full</td><td>The estimate of photos left is right within 10 %, then the session pauses and
-      stops, keeping everything</td><td>Started: the estimate held steady at about 72 Full photos. Not yet run
-      to the end.</td><td class="open">open</td></tr>
-    <tr><td>Timing against an outside clock</td><td>Intervals of 2.00 s on a photographed stopwatch</td>
-      <td>Not done yet. The timing above uses the board's own clock.</td><td class="open">open</td></tr>
+      stops, keeping everything</td><td>Two runs at 3 s, Standard: about 15 photos in, the board predicted 302
+      and 263 photos and took 294 and 269. Each run paused, then stopped, and kept every photo.</td>
+      <td class="ok">passed</td></tr>
+    <tr><td>Board clock against an outside clock</td><td>The times in the board's log match a photographed
+      stopwatch, with no drift</td><td>82 stopwatch readings over 16 minutes, one photo every 3 s: the logged
+      times match within 15 ms (standard deviation), the same at the start, middle and end.</td>
+      <td class="ok">passed</td></tr>
+    <tr><td>Each interval</td><td>Every interval between two photos within 0.05 s of the set interval</td>
+      <td>Intervals vary by up to 0.19 s either way, because each photo starts 0.07 to 0.29 s after its due
+      time. On average they are exact (+0.3 ms over 58 intervals), so delays never add up.</td>
+      <td class="open">not met</td></tr>
+    <tr><td>Shortest interval with a filling memory</td><td>No missed photo at 3 s (Standard)</td>
+      <td>38 of 307 missed in a run with nothing else connected, none in the first 50 photos, more and more as
+      the memory filled. See the note under Quality and capacity.</td><td class="open">limit</td></tr>
     <tr><td>Home Wi-Fi and internet clock</td><td>The board joins a home Wi-Fi, sets its clock by NTP, and
       opens its own network again 30 s after losing it</td><td>Not tested yet.</td>
       <td class="open">not tested</td></tr>

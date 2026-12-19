@@ -49,6 +49,10 @@ TL.deviceApi = (function () {
     },
     logUrl: function (id) { return Promise.resolve('/api/log?id=' + q(id)); },
     frameImage: function (id, n, size) { return loadImage(frameUrl(id, n, size)); },
+    // the JPEG itself, still compressed (export keeps all its frames this way, SPEC §7)
+    frameBlob: function (id, n, size) {
+      return fetch(frameUrl(id, n, size)).then(check).then(function (r) { return r.blob(); });
+    },
     frameUrl: function (id, n, size) { return Promise.resolve(frameUrl(id, n, size)); },
     live: function (focus) {
       return fetch('/api/live?focus=' + (focus ? 1 : 0), { cache: 'no-store' }).then(check).then(function (r) {

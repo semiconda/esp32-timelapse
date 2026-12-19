@@ -264,6 +264,11 @@ TL.mock = (function () {
       if (!s || n < 1 || n > s.frames) return fail('no such frame', 404);
       return delay(drawFrame(s, n, size));
     },
+    frameBlob: function (id, n, size) {
+      return api.frameImage(id, n, size).then(function (c) {
+        return new Promise(function (r) { c.toBlob(r, 'image/jpeg', 0.9); });
+      });
+    },
     frameUrl: function (id, n, size) {
       return api.frameImage(id, n, size).then(function (c) {
         return new Promise(function (r) { c.toBlob(function (b) { r(URL.createObjectURL(b)); }, 'image/jpeg', 0.9); });

@@ -16,3 +16,6 @@ __pycache__/
 
 # Generated from data/ at build time
 src/web_assets.h
+
+# Photos and logs downloaded by tools/serial_console.py
+tools/out/

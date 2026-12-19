@@ -548,7 +548,7 @@ TL.app = (function () {
     if (!manual) { stream = c.captureStream(o.fps); track = stream.getVideoTracks()[0]; }
     var rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5000000 }), chunks = [];
     rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-    var result = { drawn: 0, late: 0 };
+    var result = { drawn: 0, late: 0, waits: 0 };
     vid.exporting = true;
     vid.cancel = false;
     stopPlay();
@@ -560,22 +560,31 @@ TL.app = (function () {
       $('vid-progress-box').hidden = false;
       return frameImg(o.frames[0]).then(function () {
         rec.start(1000);
-        var t0 = performance.now(), i = 0;
+        // held: time the recording spent paused, waiting for photos from the board; slots move by that much
+        var t0 = performance.now(), i = 0, held = 0;
         return new Promise(function (resolve, reject) {
           (function step() {
             if (vid.cancel) return reject(new Error('cancelled'));
             if (i >= o.frames.length) return resolve();
-            var n = o.frames[i];
+            var n = o.frames[i], ready = false, pausedAt = 0;
             prefetch(o.frames, i);
+            // the recorder films in real time: if the photo is not loaded when its slot starts, pause it, so the
+            // wait leaves no trace in the video and the previous photo keeps exactly 1/fps
+            var guard = setTimeout(function () {
+              if (!ready && rec.state === 'recording') { rec.pause(); pausedAt = performance.now(); result.waits++; }
+            }, Math.max(0, t0 + held + i * frameMs - performance.now()));
             frameImg(n).then(function (img) {
+              ready = true;
+              clearTimeout(guard);
+              if (pausedAt) { rec.resume(); held += performance.now() - pausedAt; }
               render(ctx, img, n, gains, o);
               if (manual) track.requestFrame();
               result.drawn++;
-              if (performance.now() > t0 + (i + 1) * frameMs) result.late++;  // drawn after its own slot
+              if (performance.now() > t0 + held + (i + 1) * frameMs) result.late++;  // drawn after its own slot
               i++;
               $('vid-progress').value = i / o.frames.length;
               $('vid-progress-text').textContent = 'Recording ' + i + ' / ' + o.frames.length;
-              setTimeout(step, Math.max(0, t0 + i * frameMs - performance.now()));
+              setTimeout(step, Math.max(0, t0 + held + i * frameMs - performance.now()));
             }).catch(reject);
           })();
         });
@@ -594,11 +603,12 @@ TL.app = (function () {
       a.className = 'button';
       a.textContent = 'Save ' + name + ' (' + fmtBytes(blob.size) + ')';
       r.appendChild(a);
-      r.appendChild(document.createTextNode(' ' + result.drawn + ' frames drawn, ' + result.late + ' late.'));
+      r.appendChild(document.createTextNode(' ' + result.drawn + ' frames drawn, ' + result.late + ' late, ' +
+        result.waits + ' pauses while photos loaded.'));
       a.click();
-      TL.app.lastExport = { drawn: result.drawn, late: result.late, bytes: blob.size, mime: mime };
+      TL.app.lastExport = { drawn: result.drawn, late: result.late, waits: result.waits, bytes: blob.size, mime: mime };
     }).catch(function (e) {
-      if (rec.state === 'recording') rec.stop();
+      if (rec.state !== 'inactive') rec.stop();
       if (e.message !== 'cancelled') fail(e); else toast('Export cancelled');
     }).then(function () {
       vid.exporting = false;

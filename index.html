@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<!--
+  esp32-timelapse: the project website.
+
+  This page presents the project. It is not the app: the app is data/index.html and runs on the board,
+  over the board's own Wi-Fi. Plain HTML and CSS, no build step and no external resources.
+  The colours are the app's. Pictures and logs go in media/.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="A standalone time-lapse camera: an ESP32-S3 board with an OV3660 camera takes photos at a fixed interval, and a phone assembles the video.">
+<title>esp32-timelapse</title>
+<style>
+  :root {
+    --bg: #111418; --panel: #1b2027; --line: #2c333d; --text: #e6e9ee; --dim: #8b95a3;
+    --accent: #4fa3ff; --ok: #3fb950; --warn: #f0b429;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 64px; }
+  header h1 { font-size: 34px; margin: 8px 0 4px; }
+  header p { color: var(--dim); margin: 0 0 16px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 24px; }
+  .btn { display: inline-block; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--panel); color: var(--text); text-decoration: none; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  h2 { font-size: 22px; margin: 40px 0 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 17px; margin: 24px 0 6px; }
+  a { color: var(--accent); }
+  .film { margin: 0 0 8px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .film img { border-radius: 8px; border: 1px solid var(--line); max-width: 100%; height: auto; }
+  .film figcaption { color: var(--dim); flex: 1; min-width: 220px; }
+  .dim { color: var(--dim); } .small { font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--dim); font-weight: 600; }
+  td.ok { color: var(--ok); white-space: nowrap; } td.open { color: var(--warn); white-space: nowrap; }
+  .wrap { overflow-x: auto; }
+  code { background: var(--panel); padding: 1px 5px; border-radius: 4px; font-size: 14px; }
+  footer { margin-top: 48px; color: var(--dim); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>esp32-timelapse</h1>
+  <p>A standalone time-lapse camera. A phone sets it up, watches it, and makes the video.</p>
+  <div class="btns">
+    <a class="btn primary" href="https://github.com/semiconda/esp32-timelapse">Source code</a>
+    <a class="btn" href="#use">How to use it</a>
+    <a class="btn" href="#verified">What was verified</a>
+  </div>
+</header>
+
+<figure class="film">
+  <img src="media/ice-melt.gif" width="240" height="320"
+    alt="Ice cubes on the edge of a plate, melting over 55 minutes until only drops remain">
+  <figcaption>Ice cubes melting, photographed by the camera: one photo every 10 seconds for 55 minutes,
+    333 photos, none missed. Shown here at 12 frames per second, one photo out of three.</figcaption>
+</figure>
+
+<section id="what">
+  <h2>What it is</h2>
+  <p>An ESP32-S3 camera board with an OV3660 camera (3 megapixels) takes a photo at a fixed interval, from
+    every few seconds to every few hours, and stores it in its own flash memory. It runs its own Wi-Fi network
+    and serves an app to a phone. The phone starts and stops sessions, shows a live picture to frame and focus
+    the shot, browses the photos, and assembles the video itself, in the browser. No cloud, no account and no
+    internet are needed.</p>
+  <p>Time-lapse has two classic problems. Photos taken late make the motion jerky, and brightness that
+    jumps from photo to photo makes the video flicker. The camera handles both: each photo is due at a fixed
+    time, and the exposure is set by the board rather than left to the sensor's automatic exposure (see
+    <a href="#how">How it works</a>).</p>
+  <p class="dim small">The app runs only on the board, so there is no live link to it here.</p>
+</section>
+
+<section id="use">
+  <h2>How to use it</h2>
+  <ol>
+    <li>Power the board from any USB charger or power bank.</li>
+    <li>On the phone, join the Wi-Fi network <strong><code>esp32-timelapse</code></strong>, password
+      <strong><code>timelapse</code></strong>. If the phone warns that the network has no internet, stay
+      connected.</li>
+    <li>Open <strong><code>http://192.168.4.1</code></strong>.</li>
+    <li><strong>Preview</strong>: frame the shot. With <strong>Focus mode</strong> on, turn the lens slowly
+      by hand and stop where the sharpness score is highest.</li>
+    <li><strong>Start</strong>: choose the quality, the interval and when to stop. The app shows how many
+      photos that makes, how long the video will be, and whether it fits in the memory.</li>
+    <li><strong>Video</strong>: choose the speed, the range, and options such as deflicker and a date and
+      time overlay, then export a video file (MP4 or WebM, depending on the phone's browser).</li>
+  </ol>
+  <h3>Quality and capacity</h3>
+  <div class="wrap"><table>
+    <tr><th>Quality</th><th>Photo</th><th>Shortest interval</th><th>Photos in the memory (indoor scene)</th></tr>
+    <tr><td>Standard</td><td>800×600</td><td>3 s</td><td>about 450</td></tr>
+    <tr><td>High</td><td>1600×1200</td><td>4 s</td><td>about 140</td></tr>
+    <tr><td>Full</td><td>2048×1536</td><td>6 s</td><td>about 85</td></tr>
+  </table></div>
+  <p class="dim small">The memory holds 12.9 MB of photos. Busier scenes make larger files and fewer photos.
+    A microSD card is not supported yet.</p>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <h3>Photos on time</h3>
+  <p>Photo number <em>k</em> is due at the start time plus <em>k</em> intervals, on the board's own clock. A late
+    photo therefore never pushes the next ones back, and errors do not add up over a long session. A photo
+    that cannot start within half an interval of its due time is logged as missed instead of being taken
+    late. The camera runs in its own task, ahead of the Wi-Fi and the web server, so a phone browsing the
+    photos does not delay it.</p>
+  <h3>Exposure without flicker</h3>
+  <p>The board measures the brightness of each photo in linear light (undoing the gamma of the JPEG), and
+    changes the exposure for the next one by at most a third of a stop. With constant light, the exposure,
+    the gain and the white balance can be locked instead. Under lamps on 60 Hz mains, exposures are whole
+    multiples of 1/120 s, so the lamps' flicker cannot make stripes or brightness jumps.</p>
+  <h3>Deflicker on the phone</h3>
+  <p>When the video is made, each photo can be brought to the median brightness of its neighbours. One odd
+    photo is pulled back into line, while a slow, real change such as a sunset is kept.</p>
+</section>
+
+<section id="verified">
+  <h2>What was verified</h2>
+  <p>On the board, on 3 and 4 December 2026, unless noted.</p>
+  <div class="wrap"><table>
+    <tr><th>Check</th><th>Expected</th><th>Measured, and how</th><th></th></tr>
+    <tr><td>Photo timing</td><td>Each photo starts at its due time plus the time to fetch a fresh frame, with
+      no drift</td><td>333 photos at 10 s over 55 minutes: 329 started 72 to 249 ms after their due time
+      (median 98 ms, no drift), 4 were late by up to 3.4 s, 0 missed. From the board's log, on the board's
+      clock.</td><td class="ok">passed</td></tr>
+    <tr><td>Phone use during a session</td><td>No missed photo</td><td>30 photos at 3 s while the phone browsed,
+      played and exported: 0 missed, 0 errors.</td><td class="ok">passed</td></tr>
+    <tr><td>Smooth exposure</td><td>Steps of at most 1/3 stop, settling on mid grey</td><td>Settles on a mean of
+      0.18 in linear light (mid grey) in steps of 1/3 stop or less. From the log.</td><td class="ok">passed</td></tr>
+    <tr><td>Exposure lock</td><td>Exposure, gain and colours constant</td><td>Exposure and gain identical over a
+      whole session, brightness within ±0.3 out of 255 over 5 photos, colours unchanged.</td>
+      <td class="ok">passed</td></tr>
+    <tr><td>Anti-banding at 60 Hz</td><td>Exposures in whole multiples of 8 333 µs</td><td>33 293 µs = 4 × 8 333 µs
+      (line time 46.0 µs, from the frame period measured on the board).</td><td class="ok">passed</td></tr>
+    <tr><td>Video length</td><td>N photos at f frames per second last N / f seconds</td><td>Export works and
+      the video plays on the phone. The duration of the file was not measured yet (the timing maths pass the
+      browser tests).</td><td class="open">open</td></tr>
+    <tr><td>Deflicker</td><td>A photo twice as bright as its neighbours comes back within 2 %, the neighbours
+      within 1 %, a slow 6-stop change untouched</td><td>Browser test on synthetic photos: within 0.2 %,
+      0.0 % and 0.0 %.</td><td class="ok">passed</td></tr>
+    <tr><td>Power cut</td><td>The session ends cleanly and keeps its photos</td><td>Unplugged during a session:
+      after power-up it shows "ended: reboot (power-on)" with all 29 photos.</td><td class="ok">passed</td></tr>
+    <tr><td>Unit tests</td><td>Schedule, exposure, storage and file-name logic</td><td>21 of 21 pass, run on the
+      ESP32-S3 itself.</td><td class="ok">passed</td></tr>
+    <tr><td>Memory full</td><td>The estimate of photos left is right within 10 %, then the session pauses and
+      stops, keeping everything</td><td>Started: the estimate held steady at about 72 Full photos. Not yet run
+      to the end.</td><td class="open">open</td></tr>
+    <tr><td>Timing against an outside clock</td><td>Intervals of 2.00 s on a photographed stopwatch</td>
+      <td>Not done yet. The timing above uses the board's own clock.</td><td class="open">open</td></tr>
+  </table></div>
+</section>
+
+<section id="build">
+  <h2>Build one yourself</h2>
+  <p>Hardware: an ESP32-S3-N16R8-CAM board (a clone of the Freenove ESP32-S3-WROOM CAM) with its OV3660 camera,
+    and a USB power supply. The firmware is built and flashed with PlatformIO. The
+    <a href="https://github.com/semiconda/esp32-timelapse#readme">README</a> gives the steps, the first setup,
+    focusing, the tests and the serial console.</p>
+</section>
+
+<footer>esp32-timelapse, by semiconda. Source code on
+  <a href="https://github.com/semiconda/esp32-timelapse">GitHub</a>.</footer>
+
+</main>
+</body>
+</html>

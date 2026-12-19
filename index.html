@@ -138,6 +138,8 @@
     frequent as the memory filled: 44 of 338 and 38 of 307 planned photos in all. The delay before each photo
     grew from about 0.17 s to 0.6 s while the capture itself kept the same time, so saving most likely slows
     down as the memory fills. At 10 s, no photo was missed in a 55-minute run.</p>
+  <p class="dim small">In a very dark scene, the board uses its longest exposure and a Full photo takes 7 to 8 s
+    to capture, so at 6 s about one photo in three is missed. Use 8 s or more for Full in the dark.</p>
 </section>
 
 <section id="how">
@@ -160,7 +162,7 @@
 
 <section id="verified">
   <h2>What was verified</h2>
-  <p>On the board, on 3 and 4 December 2026, unless noted (19 December for the last four rows).</p>
+  <p>On the board, on 3 and 4 December 2026, unless noted (19 December for the video length and the last five rows).</p>
   <div class="wrap"><table>
     <tr><th>Check</th><th>Expected</th><th>Measured, and how</th><th></th></tr>
     <tr><td>Photo timing</td><td>Each photo starts at its due time plus the time to fetch a fresh frame, with
@@ -203,6 +205,10 @@
     <tr><td>Shortest interval with a filling memory</td><td>No missed photo at 3 s (Standard)</td>
       <td>38 of 307 missed in a run with nothing else connected, none in the first 50 photos, more and more as
       the memory filled. See the note under Quality and capacity.</td><td class="open">limit</td></tr>
+    <tr><td>Darkest Full photo</td><td>Every Full photo under 560 KB, even with the lens covered at the highest
+      gain</td><td>12 photos, lens covered, gain up to 36 dB: 444 KB at most, 0 errors. Capture took 7 to 8 s, so
+      5 of 17 photos were missed at 6 s (see the note under Quality and capacity).</td>
+      <td class="ok">passed</td></tr>
     <tr><td>Home Wi-Fi and internet clock</td><td>The board joins a home Wi-Fi, sets its clock by NTP, and
       opens its own network again 30 s after losing it</td><td>Not tested yet.</td>
       <td class="open">not tested</td></tr>

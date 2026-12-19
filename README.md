@@ -46,6 +46,9 @@ memory filled: 44 of 338 and 38 of 307 planned photos in all (2026-12-19). The d
 about 0.17 s to 0.6 s while the capture itself kept the same time, so saving most likely slows down as the memory
 fills. At 10 s, no photo was missed in a 55-minute run.
 
+In a very dark scene, the board uses its longest exposure and a Full photo takes 7 to 8 s to capture, so at 6 s
+about one photo in three is missed (2026-12-19). Use 8 s or more for Full in the dark.
+
 ## Build and flash
 
 Requires [PlatformIO](https://platformio.org/). Connect the board's USB port labelled OTG (the ESP32-S3's own USB),
